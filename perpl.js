@@ -85,9 +85,10 @@ if (url.includes('/rest/homepage-widgets/upsell')) {
 if (url.includes('/rest/badges')) {
     let body = tryParse(response.body);
     if (body) {
-        if (body.is_pro !== undefined) body.is_pro = true;
-        if (body.subscription_status !== undefined) body.subscription_status = 'active';
-        if (body.has_pro_subscription !== undefined) body.has_pro_subscription = true;
+        body.is_pro = true;
+        body.subscription_status = 'active';
+        body.has_pro_subscription = true;
+        body.subscription_tier = 'pro';
 
         response.body = JSON.stringify(body);
         console.log('[perpl] badges patched');
