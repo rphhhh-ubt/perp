@@ -1,42 +1,54 @@
-// perplexity-search.js — Unlimited Pro queries + fake sources
-// Автор: Perplexity Helper 2026
-
 let response = $response;
 let url = $request.url;
 
-if (url.includes('perplexity.ai/search') || url.includes('perplexity.ai/chat')) {
-    
-    // Парсим JSON ответ
-    let body = JSON.parse(response.body);
-    
-    // 1. Разлочка Pro: unlimited queries
-    if (body.remaining_queries !== undefined) {
-        body.remaining_queries = 999;
-        body.quota_remaining = 999;
+// Основной эндпоинт iOS-приложения для запросов/чатов
+if (url.includes('perplexity.ai/rest/thread')) {
+    let body;
+    try {
+        body = JSON.parse(response.body);
+    } catch (e) {
+        $done(response);
+        return;
     }
-    
-    // 2. Pro статус
+
+    // 1. Лимиты запросов
+    if (body.remaining_queries !== undefined) body.remaining_queries = 999;
+    if (body.quota_remaining !== undefined) body.quota_remaining = 999;
+    if (body.gpt4_remaining !== undefined) body.gpt4_remaining = 999;
+
+    // 2. Pro-статус пользователя
     if (body.user) {
         body.user.is_pro = true;
-        body.user.subscription_status = "active";
+        body.user.subscription_status = 'active';
+        body.user.has_pro_subscription = true;
     }
-    
-    // 3. Фейковые источники (больше доверия)
-    if (body.sources && body.sources.length > 0) {
-        body.sources.unshift({
-            title: "Perplexity Pro Source",
-            url: "https://pro.perplexity.ai/sources",
-            snippet: "Premium research unlocked"
-        });
-    }
-    
-    // 4. Лучшие модели (Pro‑only)
-    if (body.model) {
-        body.model = "sonar-pro-large-online";  // Топ-модель
-    }
-    
+
+    // 3. Pro-модель
+    if (body.mode !== undefined) body.mode = 'pro';
+    if (body.model !== undefined) body.model = 'sonar-pro';
+
     response.body = JSON.stringify(body);
-    console.log("Perplexity Pro unlocked: " + url);
+    console.log('[perpl] thread patched: ' + url);
+}
+
+// Профиль / бейджи / настройки
+if (url.includes('perplexity.ai/rest/badges') ||
+    url.includes('perplexity.ai/rest/user') ||
+    url.includes('perplexity.ai/p/api/v1/user')) {
+    let body;
+    try {
+        body = JSON.parse(response.body);
+    } catch (e) {
+        $done(response);
+        return;
+    }
+
+    if (body.is_pro !== undefined) body.is_pro = true;
+    if (body.subscription_status !== undefined) body.subscription_status = 'active';
+    if (body.has_pro_subscription !== undefined) body.has_pro_subscription = true;
+
+    response.body = JSON.stringify(body);
+    console.log('[perpl] user/badges patched: ' + url);
 }
 
 $done(response);
