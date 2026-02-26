@@ -139,14 +139,16 @@ if (url.includes('eppo.cloud')) {
             const flag = body.flags[flagKey];
             if (!flag.enabled || !flag.allocations) continue;
 
-            // Находим ключ enabled-variation (значение которого содержит 'ZW5hYmxlZA==')
+            // Находим лучшую вариацию: сначала exact 'enabled', иначе любую не-disabled/не-control
+            const SKIP_VALS = ['ZGlzYWJsZWQ=', 'Y29udHJvbA==']; // disabled, control
             let enabledKey = null;
+            let fallbackKey = null;
             for (const vk in flag.variations) {
-                if (flag.variations[vk].value === 'ZW5hYmxlZA==') {
-                    enabledKey = vk;
-                    break;
-                }
+                const val = flag.variations[vk].value;
+                if (val === 'ZW5hYmxlZA==') { enabledKey = vk; break; }
+                if (!fallbackKey && SKIP_VALS.indexOf(val) === -1) fallbackKey = vk;
             }
+            if (!enabledKey) enabledKey = fallbackKey;
             if (!enabledKey) continue;
 
             // Для каждого allocation ставим единственный split на enabled
