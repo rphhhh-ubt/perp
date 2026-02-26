@@ -1,0 +1,12 @@
+#!name=Perplexity Pro Unlock
+#!desc=Unlocks Pro features in Perplexity iOS app
+
+[MITM]
+hostname = %APPEND% *.perplexity.ai, www.perplexity.ai
+
+[Header Rewrite]
+http-request ^https:\/\/www\.perplexity\.ai\/rest\/.* header-del Sec-CH-UA
+http-request ^https:\/\/www\.perplexity\.ai\/p\/api\/.* header-del Sec-CH-UA
+
+[Script]
+perplexity-pro = type=http-response,pattern=^https:\/\/www\.perplexity\.ai\/(rest\/rate-limit|rest\/user\/settings|rest\/experiments\/attributes|rest\/homepage-widgets\/upsell|rest\/badges|rest\/thread),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/rphhhh-ubt/perp/refs/heads/main/perpl.js,script-update-interval=0
