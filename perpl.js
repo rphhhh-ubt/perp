@@ -5,8 +5,8 @@ function tryParse(body) {
     try { return JSON.parse(body); } catch (e) { return null; }
 }
 
-// /rest/rate-limit/all — лимиты Pro-запросов
-if (url.includes('perplexity.ai/rest/rate-limit')) {
+// /rest/rate-limit — лимиты Pro-запросов
+if (url.includes('/rest/rate-limit')) {
     let body = tryParse(response.body);
     if (body) {
         body.remaining_pro = 999;
@@ -27,8 +27,8 @@ if (url.includes('perplexity.ai/rest/rate-limit')) {
     }
 }
 
-// /rest/user/settings — основные настройки аккаунта
-if (url.includes('perplexity.ai/rest/user/settings')) {
+// /rest/user/settings — настройки аккаунта (subscription_tier, модель, лимиты)
+if (url.includes('/rest/user/settings')) {
     let body = tryParse(response.body);
     if (body) {
         body.subscription_tier = 'pro';
@@ -42,7 +42,6 @@ if (url.includes('perplexity.ai/rest/user/settings')) {
         body.allow_article_creation = true;
         body.is_verified = true;
 
-        // Коннекторы
         if (body.connector_limits) {
             body.connector_limits.daily_attachment_limit = 999;
             body.connector_limits.weekly_attachment_limit = 999;
@@ -54,8 +53,8 @@ if (url.includes('perplexity.ai/rest/user/settings')) {
     }
 }
 
-// /rest/experiments/attributes — флаги Pro/Max на сервере
-if (url.includes('perplexity.ai/rest/experiments/attributes')) {
+// /rest/experiments/attributes — серверные Pro-флаги
+if (url.includes('/rest/experiments/attributes')) {
     let body = tryParse(response.body);
     if (body) {
         body.server_is_pro = true;
@@ -69,17 +68,8 @@ if (url.includes('perplexity.ai/rest/experiments/attributes')) {
     }
 }
 
-// /rest/enterprise/user/organization — орг статус
-if (url.includes('perplexity.ai/rest/enterprise/user/organization')) {
-    let body = tryParse(response.body);
-    if (body) {
-        // Оставляем null — вмешательство в org может сломать логику
-        response.body = JSON.stringify(body);
-    }
-}
-
 // /rest/homepage-widgets/upsell — убираем upsell-баннеры
-if (url.includes('perplexity.ai/rest/homepage-widgets/upsell')) {
+if (url.includes('/rest/homepage-widgets/upsell')) {
     let body = tryParse(response.body);
     if (body) {
         body.upsell_information = null;
@@ -91,13 +81,8 @@ if (url.includes('perplexity.ai/rest/homepage-widgets/upsell')) {
     }
 }
 
-// /rest/user/promotions — промо-офферы
-if (url.includes('perplexity.ai/rest/user/promotions')) {
-    // Оставляем как есть — campaign/offer: null уже ок
-}
-
 // /rest/badges — бейджи профиля
-if (url.includes('perplexity.ai/rest/badges')) {
+if (url.includes('/rest/badges')) {
     let body = tryParse(response.body);
     if (body) {
         if (body.is_pro !== undefined) body.is_pro = true;
@@ -109,8 +94,8 @@ if (url.includes('perplexity.ai/rest/badges')) {
     }
 }
 
-// /rest/thread — основной эндпоинт запросов
-if (url.includes('perplexity.ai/rest/thread')) {
+// /rest/thread — основной эндпоинт запросов (исключаем mark_viewed)
+if (url.includes('/rest/thread') && !url.includes('/mark_viewed')) {
     let body = tryParse(response.body);
     if (body) {
         if (body.remaining_queries !== undefined) body.remaining_queries = 999;

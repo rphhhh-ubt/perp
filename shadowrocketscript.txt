@@ -1,0 +1,12 @@
+
+
+[Header Rewrite]
+# Cloudflare bypass
+http-request ^https:\/\/.*perplexity\.ai header-set User-Agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+http-request ^https:\/\/api\.perplexity\.ai\/.* header-del Sec-CH-UA
+
+
+hostname = %APPEND% *.perplexity.ai, api.perplexity.ai
+
+
+perplexity-pro = type=http-response,pattern=^https:\/\/api\.perplexity\.ai\/(search|chat|user\/profile|conversation),requires-body=1,script-path=https://raw.githubusercontent.com/rphhhh-ubt/perp/refs/heads/main/perpl.js
