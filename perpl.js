@@ -5,6 +5,11 @@ function tryParse(body) {
     try { return JSON.parse(body); } catch (e) { return null; }
 }
 
+// DEBUG: логируем тело для неизвестных эндпоинтов
+if (url.includes('/rest/badges') || url.includes('/api/user')) {
+    console.log('[perpl] DEBUG ' + url + ' => ' + response.body);
+}
+
 // /rest/rate-limit — лимиты Pro-запросов
 if (url.includes('/rest/rate-limit')) {
     let body = tryParse(response.body);
