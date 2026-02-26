@@ -6,7 +6,7 @@ function tryParse(body) {
 }
 
 // DEBUG: логируем raw ответы всех перехваченных эндпоинтов
-console.log('[perpl] RAW ' + url + ' => ' + response.body.substring(0, 500));
+if (response.body) console.log('[perpl] RAW ' + url + ' => ' + response.body.substring(0, 500));
 
 // /rest/rate-limit — лимиты Pro-запросов
 if (url.includes('/rest/rate-limit')) {
@@ -129,20 +129,41 @@ if (url.includes('/rest/thread') && !url.includes('/mark_viewed')) {
 }
 
 // fscdn.eppo.cloud — Eppo feature flags (управляет Pro UI)
-// Accept-Encoding удалён через Header Rewrite => тело не gzip, Plain JSON
+// Структура: {format, environment, createdAt, flags:{<hash>:{variationType,totalShards,variations:{},allocations:[]}}}
+// Variations: ZGlzYWJsZWQ= = "disabled", ZW5hYmxlZA== = "enabled"
 if (url.includes('eppo.cloud')) {
     let body = tryParse(response.body);
-    if (body) {
-        console.log('[perpl] EPPO keys: ' + JSON.stringify(Object.keys(body)));
-        // Если у флагов есть поле flags/feature_flags — логируем типы
-        const flagsObj = body.flags || body.feature_flags || body;
-        if (typeof flagsObj === 'object') {
-            console.log('[perpl] EPPO sample: ' + JSON.stringify(flagsObj).substring(0, 600));
+    if (body && body.flags) {
+        let patched = 0;
+        for (const flagKey in body.flags) {
+            const flag = body.flags[flagKey];
+            if (!flag.enabled || !flag.allocations) continue;
+
+            // Находим ключ enabled-variation (значение которого содержит 'ZW5hYmxlZA==')
+            let enabledKey = null;
+            for (const vk in flag.variations) {
+                if (flag.variations[vk].value === 'ZW5hYmxlZA==') {
+                    enabledKey = vk;
+                    break;
+                }
+            }
+            if (!enabledKey) continue;
+
+            // Для каждого allocation ставим единственный split на enabled
+            flag.allocations.forEach(function (alloc) {
+                if (!alloc.splits) return;
+                alloc.splits.forEach(function (split) {
+                    split.variationKey = enabledKey;
+                    // Убираем shard-ограничения чтобы применялось ко всем
+                    split.shards = [];
+                });
+            });
+            patched++;
         }
-        // Флаги будут запатчены после анализа структуры из лога
         response.body = JSON.stringify(body);
-    } else {
-        console.log('[perpl] EPPO parse failed (still gzip?), body prefix: ' + response.body.substring(0, 50));
+        console.log('[perpl] EPPO patched flags=' + patched);
+    } else if (!body) {
+        console.log('[perpl] EPPO parse failed, prefix: ' + (response.body || '').substring(0, 50));
     }
 }
 
