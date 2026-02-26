@@ -5,10 +5,8 @@ function tryParse(body) {
     try { return JSON.parse(body); } catch (e) { return null; }
 }
 
-// DEBUG: логируем raw ответы всех эндпоинтов
-if (url.includes('perplexity.ai')) {
-    console.log('[perpl] RAW ' + url.split('perplexity.ai')[1] + ' => ' + response.body);
-}
+// DEBUG: логируем raw ответы всех перехваченных эндпоинтов
+console.log('[perpl] RAW ' + url + ' => ' + response.body.substring(0, 500));
 
 // /rest/rate-limit — лимиты Pro-запросов
 if (url.includes('/rest/rate-limit')) {
@@ -117,6 +115,17 @@ if (url.includes('/rest/thread') && !url.includes('/mark_viewed')) {
 
         response.body = JSON.stringify(body);
         console.log('[perpl] thread patched');
+    }
+}
+
+// fscdn.eppo.cloud — Eppo feature flags (управляет Pro UI)
+if (url.includes('eppo.cloud')) {
+    let body = tryParse(response.body);
+    if (body) {
+        // Логируем структуру для анализа
+        console.log('[perpl] EPPO flags: ' + JSON.stringify(Object.keys(body)));
+        // TODO: патч флагов после анализа структуры
+        response.body = JSON.stringify(body);
     }
 }
 
