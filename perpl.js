@@ -5,9 +5,9 @@ function tryParse(body) {
     try { return JSON.parse(body); } catch (e) { return null; }
 }
 
-// DEBUG: логируем тело для неизвестных эндпоинтов
-if (url.includes('/rest/badges') || url.includes('/api/user')) {
-    console.log('[perpl] DEBUG ' + url + ' => ' + response.body);
+// DEBUG: логируем raw ответы всех эндпоинтов
+if (url.includes('perplexity.ai')) {
+    console.log('[perpl] RAW ' + url.split('perplexity.ai')[1] + ' => ' + response.body);
 }
 
 // /rest/rate-limit — лимиты Pro-запросов
