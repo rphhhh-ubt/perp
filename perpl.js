@@ -84,17 +84,27 @@ if (url.includes('/rest/homepage-widgets/upsell')) {
     }
 }
 
-// /rest/badges — бейджи профиля
+// /rest/badges — бейджи профиля. Реальная структура: {"badges":[]}
 if (url.includes('/rest/badges')) {
     let body = tryParse(response.body);
-    if (body) {
-        body.is_pro = true;
-        body.subscription_status = 'active';
-        body.has_pro_subscription = true;
-        body.subscription_tier = 'pro';
-
+    if (body && Array.isArray(body.badges)) {
+        // Добавляем Pro-бейдж если его ещё нет
+        const hasProBadge = body.badges.some(function (b) {
+            return b.type === 'pro' || b.badge_type === 'pro';
+        });
+        if (!hasProBadge) {
+            body.badges.push({
+                type: 'pro',
+                badge_type: 'pro',
+                title: 'Pro',
+                label: 'Pro',
+                is_pro: true
+            });
+        }
         response.body = JSON.stringify(body);
-        console.log('[perpl] badges patched');
+        console.log('[perpl] badges patched, count=' + body.badges.length);
+    } else {
+        console.log('[perpl] badges: unexpected structure => ' + response.body.substring(0, 200));
     }
 }
 
@@ -119,13 +129,20 @@ if (url.includes('/rest/thread') && !url.includes('/mark_viewed')) {
 }
 
 // fscdn.eppo.cloud — Eppo feature flags (управляет Pro UI)
+// Accept-Encoding удалён через Header Rewrite => тело не gzip, Plain JSON
 if (url.includes('eppo.cloud')) {
     let body = tryParse(response.body);
     if (body) {
-        // Логируем структуру для анализа
-        console.log('[perpl] EPPO flags: ' + JSON.stringify(Object.keys(body)));
-        // TODO: патч флагов после анализа структуры
+        console.log('[perpl] EPPO keys: ' + JSON.stringify(Object.keys(body)));
+        // Если у флагов есть поле flags/feature_flags — логируем типы
+        const flagsObj = body.flags || body.feature_flags || body;
+        if (typeof flagsObj === 'object') {
+            console.log('[perpl] EPPO sample: ' + JSON.stringify(flagsObj).substring(0, 600));
+        }
+        // Флаги будут запатчены после анализа структуры из лога
         response.body = JSON.stringify(body);
+    } else {
+        console.log('[perpl] EPPO parse failed (still gzip?), body prefix: ' + response.body.substring(0, 50));
     }
 }
 
