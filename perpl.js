@@ -6,7 +6,7 @@ function tryParse(body) {
 }
 
 // DEBUG: логируем raw ответы всех перехваченных эндпоинтов
-if (response.body) console.log('[perpl] RAW ' + url + ' => ' + response.body.substring(0, 500));
+if (response.body) console.log('[perpl] RAW ' + url + ' => ' + response.body.substring(0, 2000));
 
 // /rest/rate-limit — лимиты Pro-запросов
 if (url.includes('/rest/rate-limit')) {
